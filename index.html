@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hollow Knight Realm</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>The Kingdom of Hallownest</h1>
+        <nav>
+            <ul>
+                <li><a href="#about">About</a></li>
+                <li><a href="#characters">Characters</a></li>
+                <li><a href="#explore">Explore</a></li>
+            </ul>
+        </nav>
+    </header>
+    
+    <section id="hero">
+        <div class="hero-content">
+            <h2>Delve into the Depths</h2>
+            <p>Embark on an epic journey through a vast, ruined kingdom filled with mysteries, battles, and ancient secrets.</p>
+            <button class="cta-button">Begin Your Adventure</button>
+        </div>
+    </section>
+    
+    <section id="about">
+        <h2>About Hollow Knight</h2>
+        <p>Hollow Knight is a critically acclaimed metroidvania that takes players deep into the mysterious underground world of Hallownest. You play as the Knight, a silent wanderer drawn to a fallen kingdom shrouded in decay and silence. As you journey through its vast, interconnected regions, you uncover the history of a once-thriving civilization and the infection that brought it to ruin.</p>
+
+        <p>Armed with a simple nail and a growing set of abilities, players engage in precise, challenging combat against a wide variety of enemies. Every battle tests timing and skill, from minor foes to intricate boss encounters that demand mastery. Exploration is equally rewarding, encouraging curiosity with hidden paths, secret areas, and powerful upgrades that expand your reach and reshape the way you play.</p>
+
+        <p>Throughout your adventure, you meet a cast of strange and memorable characters who provide hints, lore, and moments of quiet reflection. Backed by Christopher Larkin’s haunting score and Team Cherry’s beautifully hand-drawn art, Hollow Knight offers a journey that is as emotional as it is demanding, balancing beauty and melancholy in a world on the edge of collapse.</p>
+    </section>
+    
+<section id="characters">
+    <h2>Notable Characters</h2>
+    <div class="character-grid">
+        <div class="character">
+            <img src="knight icon.png" alt="The Knight" class="character-image">
+            <h3>The Knight</h3>
+            <p>A silent protagonist wielding a nail, seeking answers in the darkness.</p>
+        </div>
+        <div class="character">
+            <img src="pale king icon.jpg" alt="The Pale King" class="character-image">
+            <h3>The Pale King</h3>
+            <p>The enigmatic ruler who built Hallownest, shrouded in mystery.</p>
+        </div>
+        <div class="character">
+            <img src="hornet icon.jpg" alt="Hornet" class="character-image">
+            <h3>Hornet</h3>
+            <p>A skilled warrior and protector of Hallownest's secrets.</p>
+        </div>
+    </div>
+</section>
+
+    
+    <section id="explore">
+        <h2>Explore the World</h2>
+        <p>From the fungal wastes to the crystal peaks, Hallownest is a world of wonder and peril. Upgrade your abilities, collect charms, and face bosses in unforgettable encounters.</p>
+    </section>
+    
+    <footer>
+        <p>&copy; 2023 Hollow Knight Fan Site. Inspired by the game by Team Cherry.</p>
+    </footer>
+    
+        <!-- Audio player -->
+    <div id="audio-player" class="audio-player" aria-label="Background music controls">
+        <button id="audio-toggle" class="audio-btn" aria-pressed="false" aria-label="Play background music">Play</button>
+        <input id="volume" type="range" min="0" max="100" value="50" aria-label="Music volume">
+        <button id="mute-btn" class="audio-btn" aria-pressed="false" aria-label="Mute audio">Mute</button>
+        <span id="volume-value" class="volume-value">50%</span>
+
+        <!-- Replace src with your file(s). Include .mp3/.ogg for wider support -->
+        <audio id="bg-audio" src="01. Enter Hallownest.mp3" loop preload="auto"></audio>
+    </div>
+
+    <script>
+    (function(){
+        const audio = document.getElementById('bg-audio');
+        // Ensure looping in JS as a fallback
+        audio.loop = true;
+        const toggle = document.getElementById('audio-toggle');
+        const volume = document.getElementById('volume');
+        const muteBtn = document.getElementById('mute-btn');
+        const volLabel = document.getElementById('volume-value');
+        const STORAGE_KEY = 'hk_volume';
+
+        // Initialize volume from localStorage (0..100)
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const initial = saved !== null ? Number(saved) : 50;
+        volume.value = initial;
+        audio.volume = initial / 100;
+        volLabel.textContent = initial + '%';
+
+        function updateToggle() {
+            toggle.textContent = audio.paused ? 'Play' : 'Pause';
+            toggle.setAttribute('aria-pressed', String(!audio.paused));
+        }
+
+        // Play/pause (browsers require user gesture to start audio)
+        toggle.addEventListener('click', () => {
+            if (audio.paused) {
+                audio.play().catch(() => {/* play blocked until user interacts */});
+            } else {
+                audio.pause();
+            }
+            updateToggle();
+        });
+
+        // Volume slider
+        volume.addEventListener('input', () => {
+            const v = Number(volume.value);
+            audio.volume = v / 100;
+            localStorage.setItem(STORAGE_KEY, String(v));
+            volLabel.textContent = v + '%';
+            if (audio.muted && audio.volume > 0) {
+                audio.muted = false;
+                muteBtn.textContent = 'Mute';
+                muteBtn.setAttribute('aria-pressed', 'false');
+            }
+        });
+
+        // Mute/unmute
+        muteBtn.addEventListener('click', () => {
+            audio.muted = !audio.muted;
+            muteBtn.textContent = audio.muted ? 'Unmute' : 'Mute';
+            muteBtn.setAttribute('aria-pressed', String(audio.muted));
+        });
+
+        // Keep UI in sync
+        audio.addEventListener('play', updateToggle);
+        audio.addEventListener('pause', updateToggle);
+        updateToggle();
+    })();
+    
+    </script>
+
+    <!-- Mouse trail canvas + script -->
+    <canvas id="mouse-trail" aria-hidden="true"></canvas>
+    <script>
+    (function () {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const canvas = document.getElementById('mouse-trail');
+        const ctx = canvas.getContext('2d');
+        let DPR = Math.max(1, window.devicePixelRatio || 1);
+        let width = 0, height = 0;
+
+        function resize() {
+            DPR = Math.max(1, window.devicePixelRatio || 1);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = Math.floor(width * DPR);
+            canvas.height = Math.floor(height * DPR);
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.scale(DPR, DPR);
+        }
+        window.addEventListener('resize', resize, { passive: true });
+        resize();
+
+        const particles = [];
+        const MAX = 120;
+
+        function rand(min, max) { return Math.random() * (max - min) + min; }
+
+        function spawn(x, y) {
+            if (particles.length >= MAX) particles.shift();
+            particles.push({
+                x, y,
+                vx: rand(-0.8, 0.8),
+                vy: rand(-1.6, -0.2),
+                life: 1,
+                decay: rand(0.012, 0.03),
+                size: rand(4, 18),
+                hue: rand(180, 230) // bluish/teal to match theme
+            });
+        }
+
+        let pointer = { x: width / 2, y: height / 2 };
+        let lastSpawn = 0;
+
+        function onMove(e) {
+            const p = (e.touches && e.touches[0]) || e;
+            pointer.x = p.clientX;
+            pointer.y = p.clientY;
+
+            const now = performance.now();
+            // spawn rate control
+            if (now - lastSpawn > 8) {
+                spawn(pointer.x, pointer.y);
+                lastSpawn = now;
+            }
+        }
+
+        window.addEventListener('mousemove', onMove, { passive: true });
+        window.addEventListener('touchmove', onMove, { passive: true });
+
+        function step() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.globalCompositeOperation = 'lighter';
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.045; // gravity-like fall
+                p.life -= p.decay;
+                p.size *= 0.995;
+
+                if (p.life <= 0 || p.size < 0.5) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                const alpha = Math.max(0, p.life);
+                const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+                gradient.addColorStop(0, `hsla(${p.hue}, 90%, 60%, ${alpha})`);
+                gradient.addColorStop(0.5, `hsla(${p.hue}, 80%, 45%, ${alpha * 0.6})`);
+                gradient.addColorStop(1, `hsla(${p.hue}, 70%, 30%, 0)`);
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            requestAnimationFrame(step);
+        }
+
+        // small burst on initial enter (non-intrusive)
+        window.addEventListener('mouseenter', (e) => {
+            for (let i = 0; i < 6; i++) spawn(e.clientX + rand(-8, 8), e.clientY + rand(-8, 8));
+        }, { once: true, passive: true });
+
+        step();
+    })();
+    </script>
+</body>
+</html>
